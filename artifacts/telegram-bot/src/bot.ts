@@ -7,6 +7,7 @@ import { Bot } from "grammy";
 import { config } from "./config.js";
 import { BotContext } from "./types/context.js";
 import { loggerMiddleware } from "./middlewares/logger.js";
+import { autoReplyMiddleware } from "./services/autoReply.js";
 import { handleStart } from "./handlers/start.js";
 import { handleHelp } from "./handlers/help.js";
 import { handlePing } from "./handlers/ping.js";
@@ -16,6 +17,7 @@ export function createBot(): Bot<BotContext> {
 
   // ─── Middlewares ───────────────────────────────────────────────
   bot.use(loggerMiddleware);
+  bot.use(autoReplyMiddleware);
 
   // ─── Commands ─────────────────────────────────────────────────
   bot.command("start", handleStart);
