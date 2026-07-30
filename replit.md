@@ -1,44 +1,60 @@
-# [Project name]
+# بوت Telegram الاحترافي
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+بوت Telegram متطور وقابل للتوسعة مبني بـ TypeScript وgrammY.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/telegram-bot run dev` — تشغيل البوت (development + watch mode)
+- `pnpm --filter @workspace/telegram-bot run typecheck` — التحقق من TypeScript
+- Required env: `BOT_TOKEN` — توكن البوت من @BotFather
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Bot framework: grammY ^1.31
+- Runtime: tsx (watch mode)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+```
+artifacts/telegram-bot/
+├── src/
+│   ├── index.ts          # Entry point — starts long polling
+│   ├── bot.ts            # Bot assembly — registers middlewares & handlers
+│   ├── config.ts         # Environment variables & constants
+│   ├── types/
+│   │   └── context.ts    # Custom BotContext (extend for sessions, DB, etc.)
+│   ├── handlers/
+│   │   ├── start.ts      # /start command
+│   │   ├── help.ts       # /help command
+│   │   └── ping.ts       # /ping command (latency check)
+│   └── middlewares/
+│       └── logger.ts     # Request/response logging
+└── package.json
+```
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **grammY** chosen over Telegraf: better TypeScript support, active maintenance, modern API.
+- **Custom BotContext** (`types/context.ts`) centralizes context extension — add session, DB, or user fields there.
+- **Handlers as separate files** — each command in its own file under `handlers/` for clean separation.
+- **Middlewares directory** — each cross-cutting concern (logging, auth, rate-limiting) goes here.
+- **Long polling** (not webhooks) for simplicity in development; switchable to webhooks later.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+بوت Telegram لإدارة المجموعات مع نظام حماية، ردود ذكية، رسائل دورية، كلمات مفتاحية، إدارة مشرفين، تحذيرات، مكافحة سبام، وإعدادات لكل مجموعة.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- لا frontend أو dashboard — البوت فقط.
+- البناء مرحلة بمرحلة مع موافقة المستخدم قبل كل مرحلة.
+- الكود احترافي وقابل للتوسعة.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- لا تستخدم `ctx.updateType` في grammY — استخدم `Object.keys(ctx.update)` بدلاً منه.
+- tsconfig يجب أن يحتوي على `"types": ["node"]` بدون extends من tsconfig.base.json (لأن base يستهدف DOM).
 
 ## Pointers
 
