@@ -8,6 +8,11 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
+export interface BotConfig {
+  adminIds: number[];
+  adminPassword: string;
+}
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, "../../data");
 
@@ -43,6 +48,14 @@ function loadFile<T>(filename: string): T {
 function saveFile<T>(filename: string, data: T): void {
   const path = resolve(DATA_DIR, filename);
   writeFileSync(path, JSON.stringify(data, null, 2), "utf-8");
+}
+
+export function loadConfig(): BotConfig {
+  return loadFile<BotConfig>("config.json");
+}
+
+export function saveConfig(config: BotConfig): void {
+  saveFile("config.json", config);
 }
 
 export function loadReplies(): RepliesConfig {
