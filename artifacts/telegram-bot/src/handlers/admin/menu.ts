@@ -9,6 +9,7 @@ export function buildMainMenu(): InlineKeyboard {
   return new InlineKeyboard()
     .text("📋 عرض الردود", "admin:rules:list").row()
     .text("➕ إضافة رد جديد", "admin:rules:add").row()
+    .text("👥 إدارة المجموعات", "admin:groups").row()
     .text("⏰ الرسائل الدورية", "admin:periodic:view").row()
     .text("📊 إحصائيات", "admin:stats");
 }

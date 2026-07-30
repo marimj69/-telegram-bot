@@ -3,14 +3,16 @@
  * Assembles the bot: registers middlewares, commands, and callback handlers.
  */
 
-import { Bot } from "grammy";
+import { Bot, InlineKeyboard } from "grammy";
 import { config } from "./config.js";
 import { BotContext } from "./types/context.js";
 
 // Middlewares
 import { loggerMiddleware } from "./middlewares/logger.js";
+import { groupAuthGuard } from "./middlewares/groupAuthGuard.js";
+import { contentGuard } from "./middlewares/contentGuard.js";
 import { autoReplyMiddleware } from "./services/autoReply.js";
-import { requireAdmin } from "./middlewares/adminAuth.js";
+import { requireAdmin, isAdmin } from "./middlewares/adminAuth.js";
 
 // Basic commands
 import { handleStart } from "./handlers/start.js";
@@ -18,31 +20,34 @@ import { handleHelp } from "./handlers/help.js";
 import { handlePing } from "./handlers/ping.js";
 import { handleMyId } from "./handlers/myid.js";
 import { handleRegister } from "./handlers/register.js";
+import { handleActivate, handleDeactivate } from "./handlers/activate.js";
+import { handleMute, handleUnmute, applyMute } from "./handlers/mute.js";
 
-// Admin commands & panel
-import { handleAdmin } from "./handlers/admin/menu.js";
+// Admin panel
+import { handleAdmin, buildMainMenu } from "./handlers/admin/menu.js";
 import { handleStateInput } from "./handlers/admin/stateHandler.js";
+import { clearState } from "./services/userState.js";
 import {
-  showRulesList,
-  showRuleDetail,
-  startAddRule,
-  toggleRule,
-  confirmDeleteRule,
-  executeDeleteRule,
+  showRulesList, showRuleDetail, startAddRule,
+  toggleRule, confirmDeleteRule, executeDeleteRule,
 } from "./handlers/admin/rules.js";
 import {
-  showPeriodicSettings,
-  togglePeriodic,
-  startEditInterval,
-  startEditMessage,
+  showPeriodicSettings, togglePeriodic,
+  startEditInterval, startEditMessage,
 } from "./handlers/admin/periodic.js";
-import { clearState } from "./services/userState.js";
+import {
+  showGroupsList, showGroupDetail,
+  toggleGroupAuth, toggleGroupSetting,
+} from "./handlers/admin/groupManager.js";
+import { loadReplies, loadPeriodic } from "./services/dataLoader.js";
 
 export function createBot(): Bot<BotContext> {
   const bot = new Bot<BotContext>(config.bot.token);
 
   // ─── Global Middlewares ────────────────────────────────────────
   bot.use(loggerMiddleware);
+  bot.use(groupAuthGuard);     // bot join/leave guard
+  bot.use(contentGuard);       // per-group content restrictions
 
   // ─── Public Commands ───────────────────────────────────────────
   bot.command("start", handleStart);
@@ -51,6 +56,12 @@ export function createBot(): Bot<BotContext> {
   bot.command("myid", handleMyId);
   bot.command("register", handleRegister);
 
+  // ─── Group Management Commands ─────────────────────────────────
+  bot.command("activate", handleActivate);
+  bot.command("deactivate", handleDeactivate);
+  bot.command("mute", handleMute);
+  bot.command("unmute", handleUnmute);
+
   // ─── Admin Commands (private + admin only) ─────────────────────
   bot.command("admin", requireAdmin(), handleAdmin);
 
@@ -58,42 +69,75 @@ export function createBot(): Bot<BotContext> {
   bot.on("callback_query:data", async (ctx) => {
     const data = ctx.callbackQuery.data;
 
-    // Back to main menu
+    // ── Mute: apply duration ─────────────────────────────────────
+    // format: mute:<userId>:<chatId>:<minutes>
+    if (data.startsWith("mute:")) {
+      const parts = data.split(":");
+      const userId = Number(parts[1]);
+      const chatId = Number(parts[2]);
+      const minutes = Number(parts[3]);
+
+      try {
+        await applyMute(chatId, userId, minutes, ctx.api);
+        const label = minutes < 60
+          ? `${minutes} دقيقة`
+          : "ساعة كاملة";
+
+        await ctx.editMessageText(
+          `🔇 تم تقييد المستخدم لمدة <b>${label}</b>.`,
+          { parse_mode: "HTML" }
+        );
+      } catch {
+        await ctx.answerCallbackQuery({ text: "❌ فشل التقييد. تحقق من صلاحيات البوت.", show_alert: true });
+      }
+      return;
+    }
+
+    // ── Mute: cancel ─────────────────────────────────────────────
+    if (data.startsWith("mute_cancel:")) {
+      await ctx.answerCallbackQuery({ text: "❌ تم الإلغاء" });
+      await ctx.deleteMessage().catch(() => {});
+      return;
+    }
+
+    // ── Admin: back to main menu ──────────────────────────────────
     if (data === "admin:back") {
       await ctx.answerCallbackQuery();
       await ctx.editMessageText("🛠️ <b>لوحة التحكم</b>\n\nاختر ما تريد:", {
         parse_mode: "HTML",
-        reply_markup: (await import("./handlers/admin/menu.js")).buildMainMenu(),
+        reply_markup: buildMainMenu(),
       });
       return;
     }
 
-    // Cancel current operation
+    // ── Admin: cancel current operation ───────────────────────────
     if (data === "admin:cancel") {
       clearState(ctx.from.id);
       await ctx.answerCallbackQuery({ text: "❌ تم الإلغاء" });
       await ctx.editMessageText("🛠️ <b>لوحة التحكم</b>\n\nاختر ما تريد:", {
         parse_mode: "HTML",
-        reply_markup: (await import("./handlers/admin/menu.js")).buildMainMenu(),
+        reply_markup: buildMainMenu(),
       });
       return;
     }
 
-    // Stats
+    // ── Admin: stats ──────────────────────────────────────────────
     if (data === "admin:stats") {
-      const { loadReplies, loadPeriodic } = await import("./services/dataLoader.js");
-      const { InlineKeyboard } = await import("grammy");
       const replies = loadReplies();
       const periodic = loadPeriodic();
+      const { getAllGroups } = await import("./services/groupSettings.js");
+      const groups = getAllGroups();
+      const authorized = Object.values(groups).filter((g) => g.authorized).length;
+
       await ctx.answerCallbackQuery();
       await ctx.editMessageText(
         `📊 <b>الإحصائيات</b>\n\n` +
-          `📋 عدد الردود: <b>${replies.rules.length}</b>\n` +
-          `✅ مفعّل: <b>${replies.rules.filter((r) => r.enabled).length}</b>\n` +
-          `❌ معطّل: <b>${replies.rules.filter((r) => !r.enabled).length}</b>\n\n` +
-          `⏰ الرسائل الدورية: <b>${periodic.enabled ? "🟢 مفعّلة" : "🔴 متوقفة"}</b>\n` +
-          `📍 عدد المجموعات: <b>${periodic.groups.length}</b>\n` +
-          `🕒 كل: <b>${periodic.intervalMinutes} دقيقة</b>`,
+        `📋 الردود الكلية: <b>${replies.rules.length}</b>\n` +
+        `✅ مفعّل: <b>${replies.rules.filter((r) => r.enabled).length}</b>\n` +
+        `❌ معطّل: <b>${replies.rules.filter((r) => !r.enabled).length}</b>\n\n` +
+        `👥 المجموعات المفعّلة: <b>${authorized}</b> / ${Object.keys(groups).length}\n\n` +
+        `⏰ الرسائل الدورية: <b>${periodic.enabled ? "🟢 مفعّلة" : "🔴 متوقفة"}</b>\n` +
+        `🕒 كل: <b>${periodic.intervalMinutes} دقيقة</b>`,
         {
           parse_mode: "HTML",
           reply_markup: InlineKeyboard.from([[{ text: "🔙 رجوع", callback_data: "admin:back" }]]),
@@ -102,95 +146,68 @@ export function createBot(): Bot<BotContext> {
       return;
     }
 
-    // Rules: list
-    if (data === "admin:rules:list") {
-      await showRulesList(ctx);
-      return;
-    }
+    // ── Admin: rules list ─────────────────────────────────────────
+    if (data === "admin:rules:list") { await showRulesList(ctx); return; }
+    if (data === "admin:rules:add")  { await startAddRule(ctx);  return; }
 
-    // Rules: add
-    if (data === "admin:rules:add") {
-      await startAddRule(ctx);
-      return;
-    }
-
-    // Rules: view detail
     if (data.startsWith("admin:rules:view:")) {
-      const ruleId = data.slice("admin:rules:view:".length);
-      await showRuleDetail(ctx, ruleId);
-      return;
+      await showRuleDetail(ctx, data.slice("admin:rules:view:".length)); return;
     }
-
-    // Rules: toggle
     if (data.startsWith("admin:rules:toggle:")) {
-      const ruleId = data.slice("admin:rules:toggle:".length);
-      await toggleRule(ctx, ruleId);
-      return;
+      await toggleRule(ctx, data.slice("admin:rules:toggle:".length)); return;
     }
-
-    // Rules: delete (confirm screen)
     if (data.startsWith("admin:rules:delete:") && !data.includes("_confirmed")) {
-      const ruleId = data.slice("admin:rules:delete:".length);
-      await confirmDeleteRule(ctx, ruleId);
-      return;
+      await confirmDeleteRule(ctx, data.slice("admin:rules:delete:".length)); return;
     }
-
-    // Rules: delete confirmed
     if (data.startsWith("admin:rules:delete_confirmed:")) {
-      const ruleId = data.slice("admin:rules:delete_confirmed:".length);
-      await executeDeleteRule(ctx, ruleId);
-      return;
+      await executeDeleteRule(ctx, data.slice("admin:rules:delete_confirmed:".length)); return;
     }
 
-    // Periodic: view
-    if (data === "admin:periodic:view") {
-      await showPeriodicSettings(ctx);
-      return;
+    // ── Admin: groups ─────────────────────────────────────────────
+    if (data === "admin:groups") { await showGroupsList(ctx); return; }
+
+    if (data.startsWith("admin:group:auth:")) {
+      await toggleGroupAuth(ctx, data.slice("admin:group:auth:".length)); return;
+    }
+    if (data.startsWith("admin:group:links:")) {
+      await toggleGroupSetting(ctx, data.slice("admin:group:links:".length), "blockLinks"); return;
+    }
+    if (data.startsWith("admin:group:photos:")) {
+      await toggleGroupSetting(ctx, data.slice("admin:group:photos:".length), "blockPhotos"); return;
+    }
+    if (data.startsWith("admin:group:anims:")) {
+      await toggleGroupSetting(ctx, data.slice("admin:group:anims:".length), "blockAnimations"); return;
+    }
+    if (data.startsWith("admin:group:stickers:")) {
+      await toggleGroupSetting(ctx, data.slice("admin:group:stickers:".length), "blockPremiumStickers"); return;
+    }
+    if (data.startsWith("admin:group:")) {
+      await showGroupDetail(ctx, data.slice("admin:group:".length)); return;
     }
 
-    // Periodic: toggle
-    if (data === "admin:periodic:toggle") {
-      await togglePeriodic(ctx);
-      return;
-    }
-
-    // Periodic: edit interval
-    if (data === "admin:periodic:edit_interval") {
-      await startEditInterval(ctx);
-      return;
-    }
-
-    // Periodic: edit message
-    if (data === "admin:periodic:edit_message") {
-      await startEditMessage(ctx);
-      return;
-    }
+    // ── Admin: periodic ───────────────────────────────────────────
+    if (data === "admin:periodic:view")          { await showPeriodicSettings(ctx); return; }
+    if (data === "admin:periodic:toggle")         { await togglePeriodic(ctx);       return; }
+    if (data === "admin:periodic:edit_interval")  { await startEditInterval(ctx);    return; }
+    if (data === "admin:periodic:edit_message")   { await startEditMessage(ctx);     return; }
 
     await ctx.answerCallbackQuery({ text: "⚠️ أمر غير معروف" });
   });
 
   // ─── Text Messages ─────────────────────────────────────────────
-  // Priority 1: admin state machine (multi-step flows)
-  // Priority 2: auto reply (groups only)
-  // Priority 3: unknown command fallback
   bot.on("message:text", async (ctx, next) => {
-    const isAdminUser = (await import("./middlewares/adminAuth.js")).isAdmin(
-      ctx.from?.id ?? 0
-    );
-
-    // In private chat + admin + has pending state → consume in state machine
-    if (ctx.chat.type === "private" && isAdminUser) {
+    // Admin multi-step flow (private only)
+    if (ctx.chat.type === "private" && isAdmin(ctx.from?.id ?? 0)) {
       const consumed = await handleStateInput(ctx);
       if (consumed) return;
     }
-
     await next();
   });
 
-  // Auto reply (groups only — runs after state handler)
+  // Auto reply (groups only)
   bot.use(autoReplyMiddleware);
 
-  // Unknown commands
+  // Unknown command fallback
   bot.on("message:text", async (ctx) => {
     if (ctx.message.text.startsWith("/")) {
       await ctx.reply("❓ أمر غير معروف. استخدم /help لعرض الأوامر المتاحة.");
