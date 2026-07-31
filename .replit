@@ -1,40 +1,41 @@
 modules = ["nodejs-24"]
 
-[deployment]
-router = "application"
-deploymentTarget = "autoscale"
+    [deployment]
+    router = "application"
+    deploymentTarget = "vm"
 
-[deployment.postBuild]
-args = ["pnpm", "store", "prune"]
-env = { "CI" = "true" }
+    [deployment.postBuild]
+    args = ["pnpm", "store", "prune"]
+    env = { "CI" = "true" }
 
-[workflows]
-runButton = "Project"
+    [workflows]
+    runButton = "Project"
 
-[[workflows.workflow]]
-name = "Project"
-mode = "parallel"
-author = "agent"
+    [[workflows.workflow]]
+    name = "Project"
+    mode = "parallel"
+    author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Telegram Bot"
+    [[workflows.workflow.tasks]]
+    task = "workflow.run"
+    args = "Telegram Bot"
 
-[[workflows.workflow]]
-name = "Telegram Bot"
-author = "agent"
+    [[workflows.workflow]]
+    name = "Telegram Bot"
+    author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "pnpm --filter @workspace/telegram-bot run dev"
+    [[workflows.workflow.tasks]]
+    task = "shell.exec"
+    args = "pnpm --filter @workspace/telegram-bot run dev"
 
-[workflows.workflow.metadata]
-outputType = "console"
+    [workflows.workflow.metadata]
+    outputType = "console"
 
-[agent]
-stack = "PNPM_WORKSPACE"
-expertMode = true
+    [agent]
+    stack = "PNPM_WORKSPACE"
+    expertMode = true
 
-[postMerge]
-path = "scripts/post-merge.sh"
-timeoutMs = 20000
+    [postMerge]
+    path = "scripts/post-merge.sh"
+    timeoutMs = 20000
+    
