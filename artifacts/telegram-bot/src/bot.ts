@@ -22,6 +22,7 @@ import { handleMyId } from "./handlers/myid.js";
 import { handleRegister } from "./handlers/register.js";
 import { handleActivate, handleDeactivate } from "./handlers/activate.js";
 import { handleMute, handleUnmute, applyMute } from "./handlers/mute.js";
+import { handleBan } from "./handlers/ban.js";
 import { handleAnalyze } from "./handlers/analyze.js";
 import { handleAddAdmin, handleRemoveAdmin, handleListAdmins } from "./handlers/admin/admins.js";
 
@@ -72,6 +73,7 @@ export function createBot(): Bot<BotContext> {
   bot.command("deactivate", handleDeactivate);
   bot.command("mute", handleMute);
   bot.command("unmute", handleUnmute);
+  bot.command("ban", handleBan);
   bot.command("analyze", handleAnalyze);
   bot.command("addadmin", handleAddAdmin);
   bot.command("removeadmin", handleRemoveAdmin);
