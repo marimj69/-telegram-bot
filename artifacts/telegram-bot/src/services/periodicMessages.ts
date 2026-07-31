@@ -101,7 +101,11 @@ export function startPeriodicMessages(api: Api): void {
       return;
     }
 
-    await sendToAllGroups(api);
+    // Keep one failed cycle from creating an unhandled promise rejection
+    // or stopping future scheduled cycles.
+    void sendToAllGroups(api).catch((err) => {
+      console.error("[Periodic] Cycle failed; next cycle will continue:", err);
+    });
   }, intervalMs);
 }
 
