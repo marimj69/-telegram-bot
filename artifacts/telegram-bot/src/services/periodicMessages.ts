@@ -10,7 +10,7 @@
  */
 
 import { Api } from "grammy";
-import { loadPeriodic } from "./dataLoader.js";
+import { loadPeriodic, savePeriodic } from "./dataLoader.js";
 
 let intervalHandle: ReturnType<typeof setInterval> | null = null;
 
@@ -46,6 +46,15 @@ async function sendToAllGroups(api: Api): Promise<void> {
       const message = err instanceof Error ? err.message : String(err);
       // If bot was removed from the group, log but don't crash
       console.error(`[Periodic] ❌ Failed to send to chat ${chatId}: ${message}`);
+
+      // Telegram returns 403 when the bot was removed or can no longer post.
+      // Remove that chat from the schedule so every future cycle stays clean.
+      if (/403|not a member|forbidden/i.test(message)) {
+        const freshConfig = loadPeriodic();
+        freshConfig.groups = freshConfig.groups.filter((id) => id !== chatId);
+        savePeriodic(freshConfig);
+        console.log(`[Periodic] Removed inaccessible chat ${chatId} from schedule`);
+      }
     }
   }
 }
