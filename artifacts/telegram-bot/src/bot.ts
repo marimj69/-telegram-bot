@@ -22,6 +22,7 @@ import { handleMyId } from "./handlers/myid.js";
 import { handleRegister } from "./handlers/register.js";
 import { handleActivate, handleDeactivate } from "./handlers/activate.js";
 import { handleMute, handleUnmute, applyMute } from "./handlers/mute.js";
+import { handleAnalyze } from "./handlers/analyze.js";
 
 // Admin panel
 import { handleAdmin, buildMainMenu } from "./handlers/admin/menu.js";
@@ -70,6 +71,7 @@ export function createBot(): Bot<BotContext> {
   bot.command("deactivate", handleDeactivate);
   bot.command("mute", handleMute);
   bot.command("unmute", handleUnmute);
+  bot.command("analyze", handleAnalyze);
 
   // ─── Admin Commands (private + admin only) ─────────────────────
   bot.command("admin", requireAdmin(), handleAdmin);
