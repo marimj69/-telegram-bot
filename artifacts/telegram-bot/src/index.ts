@@ -20,18 +20,36 @@ process.once("SIGTERM", () => {
   bot.stop();
 });
 
-// ─── Start ─────────────────────────────────────────────────────
-console.log("🚀 Starting Telegram bot...");
-bot.start({
-  onStart: (botInfo) => {
-    console.log(`✅ Bot @${botInfo.username} is running!`);
-    console.log(`   Name: ${botInfo.first_name}`);
-    console.log(`   ID:   ${botInfo.id}`);
+// ─── Start with automatic reconnect ─────────────────────────────
+// A transient Telegram/network error must not permanently terminate the bot.
+async function runForever(): Promise<void> {
+  let schedulerStarted = false;
 
-    // Start periodic messages scheduler after bot is confirmed online
-    startPeriodicMessages(bot.api);
-  },
-}).catch((err) => {
-  console.error("❌ Fatal error:", err);
-  process.exit(1);
-});
+  while (true) {
+    try {
+      console.log("🚀 Starting Telegram bot...");
+      await bot.start({
+        onStart: (botInfo) => {
+          console.log(`✅ Bot @${botInfo.username} is running!`);
+          console.log(`   Name: ${botInfo.first_name}`);
+          console.log(`   ID:   ${botInfo.id}`);
+
+          if (!schedulerStarted) {
+            startPeriodicMessages(bot.api);
+            schedulerStarted = true;
+          }
+        },
+      });
+
+      // bot.start normally blocks until stop(); reaching here means polling ended.
+      console.warn("⚠️ Telegram polling stopped. Reconnecting in 5 seconds...");
+    } catch (err) {
+      console.error("❌ Telegram connection error:", err);
+      console.log("🔁 Retrying connection in 5 seconds...");
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+}
+
+void runForever();
