@@ -3,10 +3,18 @@
     "-1004339306208": {
       "authorized": true,
       "blockLinks": true,
-      "blockPhotos": true,
-      "blockAnimations": true,
-      "blockPremiumStickers": true,
+      "blockPhotos": false,
+      "blockAnimations": false,
+      "blockPremiumStickers": false,
       "name": "DannyوA"
+    },
+    "-1003149965121": {
+      "authorized": true,
+      "blockLinks": false,
+      "blockPhotos": false,
+      "blockAnimations": false,
+      "blockPremiumStickers": false,
+      "name": "توقعات كرة القدم العراق"
     }
   }
 }

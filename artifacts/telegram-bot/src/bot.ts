@@ -44,6 +44,15 @@ import { loadReplies, loadPeriodic } from "./services/dataLoader.js";
 export function createBot(): Bot<BotContext> {
   const bot = new Bot<BotContext>(config.bot.token);
 
+  // Telegram may redeliver stale updates after the bot has left a group.
+  // Never allow one failed API call to terminate long polling.
+  bot.catch((err) => {
+    const error = err.error;
+    const description =
+      error instanceof Error ? error.message : String(error);
+    console.error(`[BotError] Update ${err.ctx.update.update_id}: ${description}`);
+  });
+
   // ─── Global Middlewares ────────────────────────────────────────
   bot.use(loggerMiddleware);
   bot.use(groupAuthGuard);     // bot join/leave guard

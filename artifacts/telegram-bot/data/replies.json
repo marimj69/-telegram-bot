@@ -30,17 +30,6 @@
       "enabled": true
     },
     {
-      "id": "help_request",
-      "keywords": [
-        "ساعدني",
-        "مساعدة",
-        "اريد",
-        "أريد"
-      ],
-      "reply": "👋 مرحباً! يسعدنا مساعدتك.\nاكتب استفسارك وسيتم الرد عليك في أقرب وقت.",
-      "enabled": true
-    },
-    {
       "id": "how_to",
       "keywords": [
         "شلون",
@@ -59,6 +48,17 @@
         "اريد"
       ],
       "reply": "تحميل Pariland للاندرويد 🪙 \n\nhttps://plrefra.com/L?tag=d_5635791m_95591c_&site=5635791&ad=95591\n\nتحميل Pariland للايفون🛒\n\nhttps://testflight.apple.com/join/FFZmYErD\n\n\nتحميل lienbetللاندرويد✨  \n https://lb-aff.com/L?tag=d_3694383m_66803c_&site=3694383&ad=66803\n\nتحميل melbet للاندرويد🔥\n\nhttps://refpa3665.com/L?tag=d_4099318m_126542c_&site=4099318&ad=126542\n\nتحميل melbet ايفون🛒\n\nhttps://refpa3665.com/L?tag=d_4099318m_118465c_ml_1694062\n\nتحميل 1xbet للاندرويد✔️\n\n https://reffpa.com/L?tag=d_4886930m_45361c_&site=4886930&ad=45361\n\nتحميل 1xbet ايفون🛒\n\nhttps://apps.apple.com/co/app/1xbet-apuestas-deportivas/id844035425\n\nالرمز الترويجي لجميع منصات IQBT",
+      "enabled": true
+    },
+    {
+      "id": "pariland",
+      "keywords": [
+        "برنامج",
+        "باريلاند",
+        "اريد",
+        "شلون"
+      ],
+      "reply": "https://apps.apple.com/co/app/1xbet-apuestas-deportivas/id844035425",
       "enabled": true
     }
   ]

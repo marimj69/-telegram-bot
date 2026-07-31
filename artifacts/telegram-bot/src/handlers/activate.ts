@@ -17,7 +17,11 @@ export async function handleActivate(ctx: CommandContext<BotContext>): Promise<v
 
   const userId = ctx.from?.id;
   if (!userId || !isAdmin(userId)) {
-    await ctx.reply("🚫 هذا الأمر للمشرف فقط.");
+    try {
+      await ctx.reply("🚫 هذا الأمر للمشرف فقط.");
+    } catch {
+      console.warn("[Activate] Could not reply because the bot is no longer in this group.");
+    }
     return;
   }
 
