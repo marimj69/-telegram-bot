@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
-const MODEL = "gemini-2.5-flash";
+// Gemini 2.5 Flash is unavailable for this account; use the current Flash model.
+const MODEL = "gemini-3-flash-preview";
 
 function getClient(): GoogleGenAI | null {
   const key = process.env.GEMINI_API_KEY;

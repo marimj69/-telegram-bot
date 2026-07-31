@@ -23,6 +23,7 @@ import { handleRegister } from "./handlers/register.js";
 import { handleActivate, handleDeactivate } from "./handlers/activate.js";
 import { handleMute, handleUnmute, applyMute } from "./handlers/mute.js";
 import { handleAnalyze } from "./handlers/analyze.js";
+import { handleAddAdmin, handleRemoveAdmin, handleListAdmins } from "./handlers/admin/admins.js";
 
 // Admin panel
 import { handleAdmin, buildMainMenu } from "./handlers/admin/menu.js";
@@ -72,6 +73,9 @@ export function createBot(): Bot<BotContext> {
   bot.command("mute", handleMute);
   bot.command("unmute", handleUnmute);
   bot.command("analyze", handleAnalyze);
+  bot.command("addadmin", handleAddAdmin);
+  bot.command("removeadmin", handleRemoveAdmin);
+  bot.command("admins", handleListAdmins);
 
   // ─── Admin Commands (private + admin only) ─────────────────────
   bot.command("admin", requireAdmin(), handleAdmin);
@@ -79,6 +83,12 @@ export function createBot(): Bot<BotContext> {
   // ─── Callback Query Router ─────────────────────────────────────
   bot.on("callback_query:data", async (ctx) => {
     const data = ctx.callbackQuery.data;
+
+    // All admin-panel actions and mute actions are permission-protected.
+    if ((data.startsWith("admin:") || data.startsWith("mute:")) && !isAdmin(ctx.from.id)) {
+      await ctx.answerCallbackQuery({ text: "🚫 هذا الزر للمشرفين فقط.", show_alert: true });
+      return;
+    }
 
     // ── Mute: apply duration ─────────────────────────────────────
     // format: mute:<userId>:<chatId>:<minutes>
