@@ -10,37 +10,6 @@
       "enabled": true
     },
     {
-      "id": "bot_info",
-      "keywords": [
-        "بوت",
-        "bot"
-      ],
-      "reply": "🤖 هذا البوت تم تطويره لخدمة المجموعة.\nللمساعدة اكتب /help",
-      "enabled": true
-    },
-    {
-      "id": "website",
-      "keywords": [
-        "موقع",
-        "رابط",
-        "link",
-        "website"
-      ],
-      "reply": "🌐 يمكنك زيارة موقعنا على الرابط التالي:\nhttps://example.com",
-      "enabled": true
-    },
-    {
-      "id": "how_to",
-      "keywords": [
-        "شلون",
-        "كيف",
-        "كيفية",
-        "طريقة"
-      ],
-      "reply": "💡 يمكنك الاستفسار عن أي شيء وسنشرح لك الطريقة بالتفصيل.",
-      "enabled": true
-    },
-    {
       "id": "install",
       "keywords": [
         "تحميل",
